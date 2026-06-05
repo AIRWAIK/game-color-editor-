@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#f173ac">
+    <meta name="description" content="游戏留言板颜色编辑器 - 实时预览颜色效果，一键复制到游戏">
+    <title>🎨 游戏颜色编辑器</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+        :root {
+            --primary: #f173ac;
+            --primary-dark: #e91e63;
+            --bg: #fdf6e3;
+            --card: #ffffff;
+            --text: #5d4037;
+            --text-light: #8d6e63;
+            --border: #e8e0d5;
+            --shadow: 0 4rpx 24rpx rgba(0,0,0,0.06);
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(180deg, var(--bg) 0%, #f5e6d3 100%);
+            min-height: 100vh;
+            padding-bottom: 40px;
+            color: var(--text);
+        }
+
+        .header {
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: #fff;
+            padding: 24px 20px 20px;
+            text-align: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 4px 20px rgba(241,115,172,0.3);
+        }
+
+        .header h1 { font-size: 22px; margin-bottom: 4px; font-weight: 700; }
+        .header p { font-size: 13px; opacity: 0.9; }
+
+        .container { padding: 16px; max-width: 600px; margin: 0 auto; }
+
+        .card {
+            background: var(--card);
+            border-radius: 20px;
+            padding: 20px;
+            margin-bottom: 16px;
+            box-shadow: var(--shadow);
+            animation: fadeIn 0.4s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .card-title {
+            font-size: 16px;
+            font-weight: 700;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--text);
+        }
+
+        /* 颜色选择 */
+        .color-scroll {
+            display: flex;
+            gap: 14px;
+            overflow-x: auto;
+            padding: 8px 4px;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+        }
+        .color-scroll::-webkit-scrollbar { display: none; }
+
+        .color-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
+            cursor: pointer;
+            transition: transform 0.15s;
+        }
+        .color-item:active { transform: scale(0.92); }
+
+        .color-circle {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            border: 3px solid #fff;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.15);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            transition: all 0.2s;
+        }
+
+        .color-circle.selected {
+            border-color: #333;
+            transform: scale(1.12);
+            box-shadow: 0 0 0 4px rgba(241,115,172,0.2);
+        }
+
+        .color-circle .check {
+            color: #fff;
+            font-size: 20px;
+            text-shadow: 0 1px 4px rgba(0,0,0,0.4);
+            display: none;
+        }
+        .color-circle.selected .check { display: block; }
+
+        .color-label {
+            font-size: 11px;
+            color: #999;
+            white-space: nowrap;
+        }
+
+        .custom-color-row {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            margin-top: 16px;
+            padding-top: 16px;
+            border-top: 1px dashed #eee;
+        }
+
+        .custom-color-row input[type="color"] {
+            width: 52px; height: 52px;
+            border: none; border-radius: 14px;
+            cursor: pointer;
+            padding: 0;
+            overflow: hidden;
+        }
+
+        .custom-color-row input[type="text"] {
+            flex: 1;
+            border: 2px solid #e8e8e8;
+            border-radius: 12px;
+            padding: 14px;
+            font-size: 15px;
+            font-family: 'SF Mono', monospace;
+            color: #666;
+        }
+        .custom-color-row input[type="text"]:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .btn-insert {
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: #fff;
+            border: none;
+            padding: 14px 22px;
+            border-radius: 12px;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            white-space: nowrap;
+            box-shadow: 0 4px 12px rgba(241,115,172,0.3);
+        }
+        .btn-insert:active { transform: scale(0.95); }
+
+        /* 编辑器 */
+        .editor-tabs {
+            display: flex;
+            gap: 6px;
+            margin-bottom: 16px;
+            background: #f5f5f5;
+            padding: 5px;
+            border-radius: 14px;
+        }
+
+        .editor-tab {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            background: transparent;
+            border-radius: 10px;
+            font-size: 14px;
+            color: #888;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.2s;
+            font-weight: 500;
+        }
+
+        .editor-tab.active {
+            background: #fff;
+            color: var(--primary-dark);
+            font-weight: 700;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+
+        .editor-content { display: none; }
+        .editor-content.active { display: block; }
+
+        textarea {
+            width: 100%;
+            min-height: 180px;
+            border: 2px solid #e8e8e8;
+            border-radius: 14px;
+            padding: 16px;
+            font-size: 15px;
+            line-height: 1.7;
+            resize: vertical;
+            font-family: inherit;
+            -webkit-appearance: none;
+            background: #fafafa;
+            transition: border-color 0.2s;
+        }
+        textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+            background: #fff;
+        }
+
+        /* 分行编辑 */
+        .line-item {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            margin-bottom: 10px;
+            padding: 12px;
+            background: #fafafa;
+            border-radius: 14px;
+            border: 1px solid #f0f0f0;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(-10px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .line-item input[type="color"] {
+            width: 44px; height: 44px;
+            border: none; border-radius: 10px;
+            flex-shrink: 0;
+            cursor: pointer;
+            padding: 0;
+        }
+
+        .line-item input[type="text"] {
+            flex: 1;
+            border: 1px solid #e0e0e0;
+            border-radius: 10px;
+            padding: 12px;
+            font-size: 14px;
+            background: #fff;
+        }
+        .line-item input[type="text"]:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .line-item .delete-btn {
+            width: 40px; height: 40px;
+            border: none;
+            background: #ffebee;
+            color: #c62828;
+            border-radius: 10px;
+            font-size: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .line-item .delete-btn:active {
+            background: #c62828;
+            color: #fff;
+        }
+
+        .add-btn {
+            width: 100%;
+            padding: 16px;
+            border: 2px dashed #ddd;
+            background: #fafafa;
+            border-radius: 14px;
+            color: #aaa;
+            font-size: 15px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .add-btn:active {
+            border-color: var(--primary);
+            color: var(--primary);
+            background: #fff0f5;
+        }
+
+        /* 预览 */
+        .preview-box {
+            background: linear-gradient(180deg, #f5e6c8 0%, #e8d5a8 100%);
+            border-radius: 20px;
+            padding: 28px;
+            position: relative;
+            border: 2px solid #c4a574;
+            box-shadow: inset 0 2px 10px rgba(0,0,0,0.05);
+        }
+
+        .preview-bubble {
+            background: #fff;
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.1);
+            position: relative;
+        }
+
+        .preview-bubble::before {
+            content: '';
+            position: absolute;
+            top: -10px; left: 32px;
+            width: 0; height: 0;
+            border-left: 10px solid transparent;
+            border-right: 10px solid transparent;
+            border-bottom: 10px solid #fff;
+            filter: drop-shadow(0 -1px 0 #e0d0b8);
+        }
+
+        .preview-text { font-size: 16px; line-height: 1.8; }
+        .preview-text div { margin: 4px 0; word-break: break-all; }
+
+        /* 输出 */
+        .output-box {
+            background: #1e1e2e;
+            border-radius: 16px;
+            padding: 20px;
+            position: relative;
+            border: 1px solid #333;
+        }
+
+        .output-text {
+            color: #a8d5a2;
+            font-family: 'SF Mono', 'Consolas', monospace;
+            font-size: 13px;
+            line-height: 1.8;
+            white-space: pre-wrap;
+            word-break: break-all;
+            min-height: 100px;
+            padding-right: 80px;
+        }
+
+        .copy-btn {
+            position: absolute;
+            top: 16px; right: 16px;
+            background: linear-gradient(135deg, #4caf50, #2e7d32);
+            color: #fff;
+            border: none;
+            padding: 10px 18px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 3px 10px rgba(76,175,80,0.3);
+            transition: all 0.2s;
+        }
+        .copy-btn:active { transform: scale(0.95); }
+
+        /* 模板 */
+        .template-list {
+            display: flex;
+            gap: 12px;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+            padding: 4px 0;
+        }
+        .template-list::-webkit-scrollbar { display: none; }
+
+        .template-chip {
+            flex-shrink: 0;
+            padding: 12px 20px;
+            background: #f8f8f8;
+            border-radius: 24px;
+            font-size: 14px;
+            color: #666;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: all 0.2s;
+            font-weight: 500;
+        }
+        .template-chip:active {
+            background: #fff0f5;
+            border-color: var(--primary);
+            color: var(--primary-dark);
+            transform: scale(0.95);
+        }
+
+        /* 操作按钮 */
+        .action-btns {
+            display: flex;
+            gap: 12px;
+            margin-top: 16px;
+        }
+
+        .action-btn {
+            flex: 1;
+            padding: 14px;
+            border: 1px solid #e0e0e0;
+            background: #fff;
+            border-radius: 12px;
+            font-size: 14px;
+            color: #666;
+            cursor: pointer;
+            text-align: center;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+        .action-btn:active { background: #f5f5f5; }
+
+        .action-btn.primary {
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: #fff;
+            border: none;
+            font-weight: 700;
+            box-shadow: 0 4px 12px rgba(241,115,172,0.3);
+        }
+        .action-btn.primary:active { transform: scale(0.98); }
+
+        /* 提示 */
+        .tips {
+            background: linear-gradient(90deg, #fff8e1, #fff3cd);
+            border-left: 4px solid #ffc107;
+            padding: 14px 16px;
+            border-radius: 0 14px 14px 0;
+            margin-bottom: 16px;
+            font-size: 13px;
+            color: var(--text);
+            line-height: 1.6;
+        }
+        .tips strong { color: #f57c00; }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%) scale(0.9);
+            background: rgba(30,30,30,0.92);
+            color: #fff;
+            padding: 16px 32px;
+            border-radius: 16px;
+            font-size: 15px;
+            z-index: 1000;
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.3s;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+        }
+        .toast.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+
+        /* 分享提示 */
+        .share-tip {
+            background: linear-gradient(90deg, #e3f2fd, #bbdefb);
+            border-radius: 14px;
+            padding: 16px;
+            margin-bottom: 16px;
+            font-size: 13px;
+            color: #1565c0;
+            line-height: 1.6;
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+        }
+        .share-tip .icon { font-size: 20px; flex-shrink: 0; }
+
+        /* 空状态 */
+        .empty-state {
+            text-align: center;
+            padding: 30px;
+            color: #bbb;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🎨 游戏颜色编辑器</h1>
+        <p>实时预览 · 一键复制 · 粘贴即用</p>
+    </div>
+
+    <div class="container">
+        <!-- 分享提示 -->
+        <div class="share-tip">
+            <span class="icon">📱</span>
+            <div>
+                <strong>方便分享：</strong>把这个网页收藏到浏览器书签，或添加到手机桌面，随时打开就能用！也可以直接把链接发给游戏好友～
+            </div>
+        </div>
+
+        <!-- 提示 -->
+        <div class="tips">
+            <strong>💡 使用说明：</strong>输入 <strong>#颜色代码</strong> 后接文字即可上色，如 <strong>#f173ac♡长期赞借留言送1肥</strong>
+        </div>
+
+        <!-- 颜色选择 -->
+        <div class="card">
+            <div class="card-title">🎨 点击颜色插入代码</div>
+            <div class="color-scroll" id="colorScroll"></div>
+            <div class="custom-color-row">
+                <input type="color" id="customColor" value="#ff69b4">
+                <input type="text" id="customHex" value="#ff69b4" readonly>
+                <button class="btn-insert" onclick="insertCustomColor()">➕ 插入</button>
+            </div>
+        </div>
+
+        <!-- 编辑区 -->
+        <div class="card">
+            <div class="editor-tabs">
+                <button class="editor-tab active" onclick="switchTab('free')">📝 自由编辑</button>
+                <button class="editor-tab" onclick="switchTab('line')">📋 分行编辑</button>
+            </div>
+
+            <div class="editor-content active" id="tab-free">
+                <textarea id="freeEditor" placeholder="输入文案，每行前面加 #颜色代码 即可上色...
+
+例如：
+#f173ac♡长期赞借留言送1肥
+#00ae9d♡工位五星满稀金" oninput="updateAll()"></textarea>
+                <div class="action-btns">
+                    <button class="action-btn" onclick="clearEditor()">🗑️ 清空</button>
+                    <button class="action-btn primary" onclick="copyOutput()">📋 复制代码</button>
+                </div>
+            </div>
+
+            <div class="editor-content" id="tab-line">
+                <div id="lineEditors"></div>
+                <button class="add-btn" onclick="addLine()">➕ 添加一行</button>
+                <div class="action-btns" style="margin-top:16px">
+                    <button class="action-btn" onclick="clearEditor()">🗑️ 清空</button>
+                    <button class="action-btn primary" onclick="copyOutput()">📋 复制代码</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 实时预览 -->
+        <div class="card">
+            <div class="card-title">👁️ 实时预览（游戏内效果）</div>
+            <div class="preview-box">
+                <div class="preview-bubble">
+                    <div class="preview-text" id="previewText"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 输出代码 -->
+        <div class="card">
+            <div class="card-title">📋 游戏复制代码</div>
+            <div class="output-box">
+                <button class="copy-btn" onclick="copyOutput()">复制</button>
+                <div class="output-text" id="outputText"></div>
+            </div>
+        </div>
+
+        <!-- 模板 -->
+        <div class="card">
+            <div class="card-title">📚 快速模板</div>
+            <div class="template-list" id="templateList"></div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+        const colors = [
+            { hex: '#f173ac', name: '粉红' },
+            { hex: '#00ae9d', name: '青绿' },
+            { hex: '#e0861a', name: '橙色' },
+            { hex: '#aa2116', name: '深红' },
+            { hex: '#78cdd1', name: '天蓝' },
+            { hex: '#ff6b6b', name: '珊瑚红' },
+            { hex: '#9b59b6', name: '紫色' },
+            { hex: '#3498db', name: '蓝色' },
+            { hex: '#2ecc71', name: '绿色' },
+            { hex: '#f1c40f', name: '黄色' },
+            { hex: '#e74c3c', name: '红色' },
+            { hex: '#1abc9c', name: ' turquoise' },
+            { hex: '#ff9ff3', name: '粉紫' },
+            { hex: '#54a0ff', name: '亮蓝' },
+            { hex: '#5f27cd', name: '深紫' },
+        ];
+
+        const templates = {
+            '默认': `#f173ac♡长期赞借留言送1肥
+#00ae9d♡工位五星满稀金，低于要求占位返踩
+#e0861a♡收徒活跃直申，出师1kw
+#aa2116♡车位留誓约，没喊勿停
+#78cdd1♡PK留赞，狗粮勿肥肥后不回o(´^｀)o`,
+            '收徒': `#ff69b4♡收徒啦！活跃玩家直申～
+#00bcd4♡拜师送福利，出师奖励丰厚
+#ff9800♡找师父/徒弟，要求每日在线
+#e91e63♡师徒同心，一起冲榜！`,
+            'PK': `#f44336♡PK留赞，互赞互赢！
+#ff5722♡来战！赢了请喝奶茶～
+#e91e63♡狗粮勿肥，肥了不回哦
+#2196f3♡友谊第一，比赛第二`,
+            '可爱': `#ffb6c1♡(｡♥‿♥｡) 长期赞借留言送1肥
+#ffc0cb♡工位五星满稀金，低于要求占位返踩
+#ff69b4♡收徒活跃直申，出师1kw
+#dda0dd♡车位留誓约，没喊勿停`,
+            '简洁': `#333333♡长期赞借留言送1肥
+#666666♡工位五星满稀金
+#999999♡收徒活跃直申`,
+        };
+
+        let currentTab = 'free';
+        let selectedColor = '#f173ac';
+        let lineCount = 0;
+
+        function init() {
+            renderColors();
+            renderTemplates();
+            document.getElementById('freeEditor').value = templates['默认'];
+            initLineMode();
+            updateAll();
+        }
+
+        function renderColors() {
+            document.getElementById('colorScroll').innerHTML = colors.map(c => `
+                <div class="color-item" onclick="selectColor('${c.hex}')">
+                    <div class="color-circle ${c.hex === selectedColor ? 'selected' : ''}" style="background:${c.hex}" data-color="${c.hex}">
+                        <span class="check">✓</span>
+                    </div>
+                    <span class="color-label">${c.name}</span>
+                </div>
+            `).join('');
+        }
+
+        function selectColor(hex) {
+            selectedColor = hex;
+            document.querySelectorAll('.color-circle').forEach(el => {
+                el.classList.toggle('selected', el.dataset.color === hex);
+            });
+            insertColor(hex);
+        }
+
+        function insertColor(hex) {
+            if (currentTab === 'free') {
+                const editor = document.getElementById('freeEditor');
+                const start = editor.selectionStart;
+                const end = editor.selectionEnd;
+                const text = editor.value;
+                editor.value = text.substring(0, start) + hex + text.substring(end);
+                editor.focus();
+                editor.setSelectionRange(start + hex.length, start + hex.length);
+                updateAll();
+            }
+        }
+
+        document.getElementById('customColor').addEventListener('input', function(e) {
+            document.getElementById('customHex').value = e.target.value;
+        });
+
+        function insertCustomColor() {
+            insertColor(document.getElementById('customHex').value);
+        }
+
+        function switchTab(tab) {
+            currentTab = tab;
+            document.querySelectorAll('.editor-tab').forEach((el, i) => {
+                el.classList.toggle('active', (tab === 'free' && i === 0) || (tab === 'line' && i === 1));
+            });
+            document.querySelectorAll('.editor-content').forEach((el, i) => {
+                el.classList.toggle('active', (tab === 'free' && i === 0) || (tab === 'line' && i === 1));
+            });
+            if (tab === 'line') syncToLine();
+            else syncToFree();
+            updateAll();
+        }
+
+        function syncToLine() {
+            const text = document.getElementById('freeEditor').value;
+            const lines = text.split('\n').filter(l => l.trim());
+            document.getElementById('lineEditors').innerHTML = '';
+            lineCount = 0;
+            lines.forEach(line => {
+                const match = line.match(/#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})/);
+                const color = match ? match[0] : '#f173ac';
+                const txt = line.replace(/#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})/, '').trim();
+                addLine(color, txt);
+            });
+            if (lineCount === 0) addLine();
+        }
+
+        function syncToFree() {
+            document.getElementById('freeEditor').value = getLineText();
+        }
+
+        function getLineText() {
+            const lines = [];
+            document.querySelectorAll('.line-item').forEach(row => {
+                const color = row.querySelector('input[type="color"]').value;
+                const text = row.querySelector('input[type="text"]').value;
+                if (text.trim()) lines.push(color + text);
+            });
+            return lines.join('\n');
+        }
+
+        function addLine(color = '#f173ac', text = '') {
+            lineCount++;
+            const container = document.getElementById('lineEditors');
+            const div = document.createElement('div');
+            div.className = 'line-item';
+            div.innerHTML = `
+                <input type="color" value="${color}" onchange="updateAll()">
+                <input type="text" value="${text}" placeholder="输入文案..." oninput="updateAll()">
+                <button class="delete-btn" onclick="deleteLine(this)">×</button>
+            `;
+            container.appendChild(div);
+        }
+
+        function deleteLine(btn) {
+            btn.parentElement.remove();
+            updateAll();
+        }
+
+        function clearEditor() {
+            if (currentTab === 'free') {
+                document.getElementById('freeEditor').value = '';
+            } else {
+                document.getElementById('lineEditors').innerHTML = '';
+                lineCount = 0;
+                addLine();
+            }
+            updateAll();
+        }
+
+        function renderTemplates() {
+            document.getElementById('templateList').innerHTML = Object.keys(templates).map(name => `
+                <div class="template-chip" onclick="loadTemplate('${name}')">${name}</div>
+            `).join('');
+        }
+
+        function loadTemplate(name) {
+            if (currentTab === 'free') {
+                document.getElementById('freeEditor').value = templates[name];
+            } else {
+                const lines = templates[name].split('\n').filter(l => l.trim());
+                document.getElementById('lineEditors').innerHTML = '';
+                lineCount = 0;
+                lines.forEach(line => {
+                    const match = line.match(/#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})/);
+                    const color = match ? match[0] : '#f173ac';
+                    const txt = line.replace(/#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})/, '').trim();
+                    addLine(color, txt);
+                });
+            }
+            updateAll();
+            showToast(`已加载「${name}」模板`);
+        }
+
+        function updateAll() {
+            const text = currentTab === 'free' 
+                ? document.getElementById('freeEditor').value 
+                : getLineText();
+
+            const lines = text.split('\n');
+            let html = '';
+
+            lines.forEach(line => {
+                if (!line.trim()) {
+                    html += '<div style="height:8px"></div>';
+                    return;
+                }
+
+                const regex = /#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})/g;
+                let result = '';
+                let lastIndex = 0;
+                let match;
+                let hasColor = false;
+
+                while ((match = regex.exec(line)) !== null) {
+                    hasColor = true;
+                    const color = match[0];
+                    const before = line.substring(lastIndex, match.index);
+                    const nextIdx = line.indexOf('#', match.index + 1);
+                    const colored = nextIdx > -1 
+                        ? line.substring(match.index + color.length, nextIdx)
+                        : line.substring(match.index + color.length);
+
+                    result += before + `<span style="color:${color.toLowerCase()};font-size:16px;line-height:1.8;">${colored}</span>`;
+                    lastIndex = match.index + color.length + colored.length;
+                }
+
+                if (!hasColor) result = line;
+                else result += line.substring(lastIndex);
+
+                html += `<div style="font-size:16px;line-height:1.8;word-break:break-all;margin:4px 0;">${result}</div>`;
+            });
+
+            document.getElementById('previewText').innerHTML = html || '<div style="color:#999;font-size:14px;text-align:center;padding:20px;">请输入文案预览效果...</div>';
+            document.getElementById('outputText').textContent = text;
+        }
+
+        function copyOutput() {
+            const text = document.getElementById('outputText').textContent;
+            if (!text.trim()) {
+                showToast('没有内容可复制');
+                return;
+            }
+
+            if (navigator.clipboard) {
+                navigator.clipboard.writeText(text).then(() => showToast('✅ 已复制！去游戏粘贴吧'));
+            } else {
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                document.body.removeChild(ta);
+                showToast('✅ 已复制！去游戏粘贴吧');
+            }
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 2000);
+        }
+
+        function initLineMode() {
+            const text = document.getElementById('freeEditor').value;
+            const lines = text.split('\n').filter(l => l.trim());
+            lines.forEach(line => {
+                const match = line.match(/#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})/);
+                const color = match ? match[0] : '#f173ac';
+                const txt = line.replace(/#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})/, '').trim();
+                addLine(color, txt);
+            });
+        }
+
+        init();
+    </script>
+</body>
+</html>
